@@ -88,7 +88,8 @@ function whenText(tz, ms, minutes) {
 async function settings() {
   const rows = await db(`settings?owner_id=eq.${OWNER}&select=data,status,google_connected`);
   const s = (rows[0] || {}).data || {}; s._status = (rows[0] || {}).status || {};
-  const B = Object.assign({ enabled: true, category: 'Working', noticeHours: 24, daysAhead: 21, durations: [15, 30, 60], title: 'Meeting', ownerName: 'Aroo' }, s.booking || {});
+  const B = Object.assign({ enabled: true, category: 'Working', noticeHours: 24, daysAhead: 42, durations: [15, 30, 60], title: 'Meeting', ownerName: 'Aroo' }, s.booking || {});
+  if (!s.sixWeeks) B.daysAhead = Math.max(Number(B.daysAhead) || 0, 42);     // until the settings are saved once
   return { s, B, tz: s.tz || 'Indian/Antananarivo', connected: (rows[0] || {}).google_connected };
 }
 /* "My Steps" task blocks that cannot be booked: blocks you placed by hand (pinned), tasks at risk,

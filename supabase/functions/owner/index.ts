@@ -142,8 +142,8 @@ function defaultSettings() {
     tz: 'Indian/Antananarivo',
     categories: [{ name: 'Working', color: '#0a8f8a', slots: sl(wk, [['08:30', '12:30'], ['14:30', '17:30']]) },
       { name: 'Personal', color: '#f2654f', slots: personal }, { name: 'Spafi', color: '#8e6cf0', slots: spafi }],
-    goalMap: {}, catMap: {}, defaultCategory: 'Working', minBlock: 30, maxBlock: 120, horizonDays: 7, calendarId: '',
-    booking: { enabled: true, category: 'Working', noticeHours: 24, daysAhead: 21, durations: [15, 30, 60], title: 'Meeting with Aroo', ownerName: 'Aroo' },
+    goalMap: {}, catMap: {}, defaultCategory: 'Working', minBlock: 30, maxBlock: 120, horizonDays: 42, calendarId: '',
+    booking: { enabled: true, category: 'Working', noticeHours: 24, daysAhead: 42, durations: [15, 30, 60], title: 'Meeting with Aroo', ownerName: 'Aroo' },
     // extra working session on chosen days (e.g. a Saturday): its hours are added to the Working time category on those dates
     extra: { category: 'Working', slots: [['08:30', '12:30'], ['14:30', '17:30']], dates: [] }
   };
@@ -154,6 +154,8 @@ async function loadSettings(owner) {
   const d = defaultSettings(), s = Object.assign({}, d, rows[0].data || {});
   s.booking = Object.assign({}, d.booking, s.booking || {});
   s.extra = Object.assign({}, d.extra, s.extra || {});
+  // 28 Dec 2026: planning and booking look 6 weeks ahead (older saved settings used 7 and 21 days)
+  if (!s.sixWeeks) { s.horizonDays = Math.max(Number(s.horizonDays) || 0, 42); s.booking.daysAhead = Math.max(Number(s.booking.daysAhead) || 0, 42); s.sixWeeks = true; }
   return { s, status: rows[0].status || {}, connected: rows[0].google_connected };
 }
 const saveSettingsData = (owner, s) => db(`settings?owner_id=eq.${owner}`, { method: 'PATCH', body: { data: s, updated_at: new Date().toISOString() } });
@@ -618,7 +620,7 @@ function cleanSettings(cur, n) {
   if (n.defaultCategory) s.defaultCategory = String(n.defaultCategory);
   if (n.minBlock) s.minBlock = Math.max(15, Math.min(240, Number(n.minBlock)));
   if (n.maxBlock) s.maxBlock = Math.max(s.minBlock, Math.min(480, Number(n.maxBlock)));
-  if (n.horizonDays) s.horizonDays = Math.max(1, Math.min(14, Number(n.horizonDays)));
+  if (n.horizonDays) s.horizonDays = Math.max(1, Math.min(60, Number(n.horizonDays)));
   if (n.extra) {
     const E = n.extra, cur = s.extra || {};
     s.extra = { category: String(E.category || cur.category || 'Working'),
@@ -628,7 +630,7 @@ function cleanSettings(cur, n) {
   if (n.booking) {
     const B = n.booking;
     s.booking = { ...s.booking, enabled: !!B.enabled, category: String(B.category || s.booking.category),
-      noticeHours: Math.max(0, Math.min(168, Number(B.noticeHours) || 24)), daysAhead: Math.max(1, Math.min(60, Number(B.daysAhead) || 21)),
+      noticeHours: Math.max(0, Math.min(168, Number(B.noticeHours) || 24)), daysAhead: Math.max(1, Math.min(60, Number(B.daysAhead) || 42)),
       durations: (B.durations || [15, 30, 60]).map(Number).filter(x => [15, 30, 45, 60, 90].includes(x)),
       title: String(B.title || s.booking.title).slice(0, 80), ownerName: String(B.ownerName || s.booking.ownerName).slice(0, 60) };
   }

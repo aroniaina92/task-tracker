@@ -69,7 +69,7 @@ function defaults() {
   return { categories: [{ name: 'Working', color: '#0a8f8a', slots: sl(wk, [['08:30', '12:30'], ['14:30', '17:30']]) },
     { name: 'Personal', color: '#f2654f', slots: personal }, { name: 'Spafi', color: '#8e6cf0', slots: spafi }],
     goalMap: {}, catMap: {}, defaultCategory: 'Working', minBlock: 30, maxBlock: 120, horizonDays: 7,
-    booking: { enabled: true, category: 'Working', noticeHours: 24, daysAhead: 21, durations: [15, 30, 60], title: 'Meeting with Aroo', ownerName: 'Aroo' },
+    booking: { enabled: true, category: 'Working', noticeHours: 24, daysAhead: 42, durations: [15, 30, 60], title: 'Meeting with Aroo', ownerName: 'Aroo' },
     extra: { category: 'Working', slots: [['08:30', '12:30'], ['14:30', '17:30']], dates: [] } };
 }
 

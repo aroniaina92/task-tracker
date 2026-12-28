@@ -8,7 +8,7 @@ const OWNER_TZ = 'Indian/Antananarivo';
 const ME_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const B = { data: null, minutes: 30, day: null, slot: null, sending: false };
+const B = { data: null, minutes: 30, day: null, slot: null, sending: false, month: null };
 
 async function call(action, payload) {
   if (!API) return demo(action, payload);
@@ -18,7 +18,7 @@ async function call(action, payload) {
   const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Server error'); return j;
 }
 const fmt = (ms, tz, opts) => new Intl.DateTimeFormat(undefined, Object.assign({ timeZone: tz }, opts)).format(new Date(ms));
-const dayKey = ms => fmt(ms, OWNER_TZ, { year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayKey = ms => new Intl.DateTimeFormat('en-CA', { timeZone: OWNER_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));   // yyyy-mm-dd
 const hm = (ms, tz) => fmt(ms, tz, { hour: '2-digit', minute: '2-digit', hour12: false });
 
 function slotsFor(minutes) {
@@ -37,12 +37,29 @@ function render() {
   const all = slotsFor(B.minutes), days = [];
   all.forEach(t => { const k = dayKey(t); if (!days.find(x => x.k === k)) days.push({ k, t }); });
   if (!B.day || !days.find(x => x.k === B.day)) B.day = days.length ? days[0].k : null;
+  // month calendar: days with free time can be picked (Madagascar dates)
+  const freeDays = new Set(days.map(x => x.k)), first = days.length ? days[0].k : dayKey(Date.now()), last = days.length ? days[days.length - 1].k : first;
+  if (!B.month) B.month = (B.day || first).slice(0, 7);
+  const [my, mm] = B.month.split('-').map(Number), start = new Date(Date.UTC(my, mm - 1, 1)), lead = (start.getUTCDay() + 6) % 7;
+  const nDays = new Date(Date.UTC(my, mm, 0)).getUTCDate(), today0 = dayKey(Date.now());
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<span class="cd out"></span>');
+  for (let d = 1; d <= nDays; d++) {
+    const k = `${my}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}`, ok = freeDays.has(k);
+    cells.push(ok ? `<button type="button" class="cd free" data-day="${k}" aria-pressed="${k === B.day}">${d}</button>`
+      : `<span class="cd ${k === today0 ? 'today' : ''}">${d}</span>`);
+  }
+  const ym = (y, m) => `${y}-${String(m).padStart(2, '0')}`, prev = mm === 1 ? ym(my - 1, 12) : ym(my, mm - 1), next = mm === 12 ? ym(my + 1, 1) : ym(my, mm + 1);
+  const monthTitle = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start);
+  const wk = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(undefined, { weekday: 'narrow', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i))));
   const daySlots = all.filter(t => dayKey(t) === B.day);
   const showLocal = ME_TZ !== OWNER_TZ;
   body.innerHTML = `
     <div class="card"><h2>Length</h2><div class="seg">${d.durations.map(m => `<button type="button" data-min="${m}" aria-pressed="${m === B.minutes}">${m} min</button>`).join('')}</div></div>
-    <div class="card"><h2>Day</h2>${days.length ? `<div class="days">${days.map(x => `<button type="button" class="dayb" data-day="${x.k}" aria-pressed="${x.k === B.day}">
-        ${esc(fmt(x.t, OWNER_TZ, { weekday: 'short' }))}<b>${esc(fmt(x.t, OWNER_TZ, { day: 'numeric' }))}</b>${esc(fmt(x.t, OWNER_TZ, { month: 'short' }))}</button>`).join('')}</div>`
+    <div class="card"><h2>Day</h2>${days.length ? `<div class="cal-h"><button type="button" class="cnav" data-month="${prev}" ${prev < first.slice(0, 7) ? 'disabled' : ''} aria-label="Previous month">‹</button>
+        <b>${esc(monthTitle)}</b><button type="button" class="cnav" data-month="${next}" ${next > last.slice(0, 7) ? 'disabled' : ''} aria-label="Next month">›</button></div>
+      <div class="cal">${wk.map(w => `<span class="cw">${esc(w)}</span>`).join('')}${cells.join('')}</div>
+      <p class="tz" style="margin-top:8px">Days in colour have free time (up to 6 weeks ahead).</p>`
       : '<div class="empty">No free time in the coming weeks. Please check again later.</div>'}</div>
     ${days.length ? `<div class="card"><h2>Time</h2><div class="slots">${daySlots.map(t => `<button type="button" class="slot" data-t="${t}" aria-pressed="${t === B.slot}">${hm(t, OWNER_TZ)}${showLocal ? `<small>${hm(t, ME_TZ)} your time</small>` : ''}</button>`).join('')}</div>
       <p class="tz">Times are in Madagascar time (UTC+3)${showLocal ? ` · your time zone: ${esc(ME_TZ)}` : ''}.</p></div>` : ''}
@@ -57,7 +74,8 @@ function render() {
 }
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-min]'); if (m) { B.minutes = Number(m.dataset.min); B.slot = null; render(); return; }
-  const d = e.target.closest('[data-day]'); if (d) { B.day = d.dataset.day; B.slot = null; render(); return; }
+  const mo = e.target.closest('[data-month]'); if (mo && !mo.disabled) { B.month = mo.dataset.month; render(); return; }
+  const d = e.target.closest('[data-day]'); if (d) { B.day = d.dataset.day; B.slot = null; render(); const t = document.querySelector('.slots'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const t = e.target.closest('[data-t]'); if (t) { B.slot = Number(t.dataset.t); render(); const f = $('#f'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });
 document.addEventListener('submit', async e => {
@@ -76,7 +94,7 @@ document.addEventListener('submit', async e => {
 });
 async function load() {
   try { B.data = await call('bookingSlots'); if (B.data.durations && !B.data.durations.includes(B.minutes)) B.minutes = B.data.durations[0]; render(); }
-  catch (e) { $('#sub').textContent = ''; $('#body').innerHTML = '<div class="card empty">Could not load the available times. Please refresh the page.</div>'; }
+  catch (e) { console.error('booking render', e); $('#sub').textContent = ''; $('#body').innerHTML = '<div class="card empty">Could not load the available times. Please refresh the page.</div>'; }
 }
 
 /* Demo (empty config.js): sample free time */
@@ -84,7 +102,7 @@ function demo(action) {
   const wait = v => new Promise(r => setTimeout(() => r(v), 300));
   if (action === 'bookingRequest') return wait({ ok: true });
   const free = [];
-  for (let n = 1; n <= 21; n++) {
+  for (let n = 1; n <= 42; n++) {
     const d = new Date(); d.setDate(d.getDate() + n); if (d.getDay() === 0 || d.getDay() === 6) continue;
     const ymd = d.toISOString().slice(0, 10);
     [['08:30', '10:00'], ['11:00', '12:30'], ['14:30', '17:30']].forEach(([a, b]) => free.push([ymd + 'T' + a + ':00+03:00', ymd + 'T' + b + ':00+03:00']));

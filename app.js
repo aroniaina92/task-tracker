@@ -822,7 +822,7 @@ function viewSched() {
     <div class="sec-h"><h2>Blocks</h2></div><div class="card set-box">
       <label class="set-day"><span class="wide">Shortest block</span>${sel('minBlock', [15, 30, 45, 60], s.minBlock, 'min')}</label>
       <label class="set-day"><span class="wide">Longest block</span>${sel('maxBlock', [60, 90, 120, 180, 240], s.maxBlock, 'min')}</label>
-      <label class="set-day"><span class="wide">Plan ahead</span>${sel('horizonDays', [3, 5, 7, 10, 14], s.horizonDays, 'days')}</label></div>
+      <label class="set-day"><span class="wide">Plan ahead</span>${sel('horizonDays', [7, 14, 21, 28, 42], s.horizonDays, 'days')}</label></div>
     <div class="sec-h"><h2>Extra work session</h2></div><div class="card set-box">
       <label class="set-day"><span class="wide">Hours</span><input data-extra="slots" value="${esc(rangesText((s.extra || {}).slots))}" placeholder="08:30-12:30, 14:30-17:30"></label>
       <label class="set-day"><span class="wide">Adds to</span><select data-extra="category">${catOpts((s.extra || {}).category || 'Working')}</select></label>
@@ -831,7 +831,7 @@ function viewSched() {
       <label class="switch"><span>Accept meeting requests</span><input type="checkbox" data-b="enabled" ${B.enabled ? 'checked' : ''}></label>
       <label class="set-day"><span class="wide">Bookable hours</span><select data-b="category">${catOpts(B.category)}</select></label>
       <label class="set-day"><span class="wide">Minimum notice</span><select data-b="noticeHours">${[4, 12, 24, 48].map(x => `<option value="${x}" ${B.noticeHours === x ? 'selected' : ''}>${x} h</option>`).join('')}</select></label>
-      <label class="set-day"><span class="wide">How far ahead</span><select data-b="daysAhead">${[7, 14, 21, 28].map(x => `<option value="${x}" ${B.daysAhead === x ? 'selected' : ''}>${x} days</option>`).join('')}</select></label>
+      <label class="set-day"><span class="wide">How far ahead</span><select data-b="daysAhead">${[7, 14, 21, 28, 42].map(x => `<option value="${x}" ${B.daysAhead === x ? 'selected' : ''}>${x === 42 ? '6 weeks' : x + ' days'}</option>`).join('')}</select></label>
       <div class="set-day"><span class="wide">Lengths</span><span class="durs">${[15, 30, 45, 60, 90].map(x => `<label><input type="checkbox" data-dur="${x}" ${B.durations.includes(x) ? 'checked' : ''}> ${x}</label>`).join('')}</span></div>
       <label class="field"><span class="lab">Your name on the page</span><input data-b="ownerName" value="${esc(B.ownerName)}"></label>
       <label class="field"><span class="lab">Meeting title</span><input data-b="title" value="${esc(B.title)}"></label>
@@ -1474,8 +1474,8 @@ const Demo = (() => {
   db.settings = { categories: [{ name: 'Working', color: '#0a8f8a', slots: sl(wk, [['08:30', '12:30'], ['14:30', '17:30']]) },
       { name: 'Personal', color: '#f2654f', slots: pers }, { name: 'Spafi', color: '#8e6cf0', slots: spafi }],
     goalMap: { '🌊 Research': 'Working', '📗 Manuscript': 'Working', '💼 Consulting': 'Working' }, catMap: {}, defaultCategory: 'Working',
-    minBlock: 30, maxBlock: 120, horizonDays: 7, calendarId: 'demo',
-    booking: { enabled: true, category: 'Working', noticeHours: 24, daysAhead: 21, durations: [15, 30, 60], title: 'Meeting with Aroo', ownerName: 'Aroo' },
+    minBlock: 30, maxBlock: 120, horizonDays: 42, calendarId: 'demo',
+    booking: { enabled: true, category: 'Working', noticeHours: 24, daysAhead: 42, durations: [15, 30, 60], title: 'Meeting with Aroo', ownerName: 'Aroo' },
     extra: { category: 'Working', slots: [['08:30', '12:30'], ['14:30', '17:30']], dates: [] } };
   const at = (n, hm) => { const x = new Date(); x.setDate(x.getDate() + n); const [h, m] = hm.split(':').map(Number); x.setHours(h, m, 0, 0); return x.getTime(); };
   const meetings = [{ title: 'Lab meeting', s: at(0, '10:00'), e: at(0, '11:00') }, { title: 'Call with MNP', s: at(1, '14:30'), e: at(1, '15:30') }];
